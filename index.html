@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* Base */
+    body{font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#b2f2bb;margin:0;padding:0;text-align:center}
+    h1{margin:12px 0;font-size:1.8em;letter-spacing:.3px}
+
+    /* Contenitore iPhone 13 */
+    .phone{width:390px;max-width:100%;margin:8px auto 16px;background:#f7fff9;border-radius:20px;padding:12px;box-shadow:0 12px 24px rgba(0,0,0,.08)}
+
+    /* Pulsanti azione */
+    .buttons{display:flex;justify-content:center;gap:14px;margin:8px;flex-wrap:wrap}
+    .btn{flex:1;min-width:90px;max-width:130px;padding:12px;border-radius:16px;color:#fff;font-size:1.05em;border:none;cursor:pointer;font-weight:700;box-shadow:0 6px 12px rgba(0,0,0,.12)}
+    .preso{background:linear-gradient(180deg,#ffb057,#ff922b)}
+    .offertomi{background:linear-gradient(180deg,#8ce99a,#69db7c)}
+    .offerto{background:linear-gradient(180deg,#ff8787,#ff6b6b)}
+
+    /* Card e accenti */
+    .stat-box{position:relative;background:linear-gradient(180deg,#ffffff,#f8f9fa);border-radius:14px;margin:8px auto;padding:12px;max-width:330px;box-shadow:0 6px 14px rgba(0,0,0,.12)}
+    .chart{position:relative;border-radius:14px;margin:8px auto;padding:8px;max-width:330px;box-shadow:0 6px 14px rgba(0,0,0,.12);border:1px solid rgba(0,0,0,.04)}
+    .chart.card-accent.is-week{background:linear-gradient(180deg,#FFF6E8,#FFEFD9)}
+    .chart.card-accent.is-month{background:linear-gradient(180deg,#EAF9F2,#E2F6ED)}
+    .card-accent::before{content:"";position:absolute;left:10px;right:10px;top:6px;height:6px;border-radius:8px;background:var(--accent,#e9ecef)}
+    .is-price{--accent:#ffd43b}
+    .is-reset{--accent:#74c0fc}
+    .is-today{--accent:#ffa94d}
+
+    .stats{display:flex;justify-content:space-around;margin-top:8px}
+    .stat-box p strong{font-size:1.05em}
+    .stats strong{font-size:1.15em}
+
+    /* Grafici compatti */
+    h3{margin:4px 0;font-size:1.1em;font-weight:700}
+    .chart-box{position:relative;height:88px;width:100%}
+    .chart-box canvas{width:100%!important;height:100%!important;background:transparent}
+
+    /* Costo + Reset affiancati */
+    .row{display:flex;gap:8px;justify-content:center;align-items:stretch;margin:8px auto;max-width:330px}
+    .row .stat-box{flex:1;max-width:none;margin:0;padding:12px}
+    .price-box{flex:2}
+    .reset-box{flex:1;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer}
+    .reset-card{border:none;background:#fff;border-radius:12px;box-shadow:0 3px 6px rgba(0,0,0,0.1);padding:12px;font-size:1.25em}
+    .reset-card:active{transform:translateY(1px)}
+
+    /* Titolo sezione con icone */
+    .section-title{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+    .section-title strong{flex:1;text-align:center;font-size:1.15em}
+    .section-title .i{font-size:26px;line-height:1}
+
+    /* Piccoli dettagli di sfondo */
+    body{background:radial-gradient(circle at 10% 10%,#d8f5e0 1px,transparent 1px),radial-gradient(circle at 60% 0%,#c3fae8 1px,transparent 1px),#b2f2bb;background-size:12px 12px,16px 16px,auto}
+    .edit-price{background:none;border:none;font-size:1em;color:#0077b6;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <h1>Coffee Tracker</h1>
+
+    <div class="buttons">
+      <button class="btn preso" onclick="addCoffee('preso')">☕ Caffè preso</button>
+      <button class="btn offertomi" onclick="addCoffee('offertomi')">☕ Caffè offertomi</button>
+      <button class="btn offerto" onclick="addCoffee('offerto')">☕ Caffè offerto</button>
+    </div>
+
+    <div class="row">
+      <div class="stat-box price-box card-accent is-price">
+        <p><strong>Costo caffè</strong></p>
+        <p><span id="coffee-price">0,42 €</span> <button class="edit-price" onclick="editPrice()">✏️</button></p>
+      </div>
+      <button class="stat-box reset-box reset-card card-accent is-reset" onclick="resetToday()">Reset</button>
+    </div>
+
+    <div class="stat-box card-accent is-today">
+      <div class="section-title"><span class="i" aria-hidden="true">💰</span><strong>OGGI</strong><span class="i" aria-hidden="true">☕</span></div>
+      <div class="stats">
+        <div>
+          <p>Totale speso</p>
+          <strong id="today-spent">0,00 €</strong>
+        </div>
+        <div>
+          <p>Caffè presi</p>
+          <strong id="today-coffees">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart card-accent is-week">
+      <h3>Questa settimana</h3>
+      <div class="chart-box"><canvas id="weeklyChart"></canvas></div>
+    </div>
+
+    <div class="chart card-accent is-month">
+      <h3>Previsione mensile</h3>
+      <div class="chart-box"><canvas id="monthlyChart"></canvas></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ===== Persistenza e stato =====
+    const STORAGE_KEY = 'coffee-tracker-v3';
+
+    let coffeePrice = 0.42;
+    // cumulativi globali
+    let totalSpent = 0;
+    let totalCoffees = 0;
+    // contatori del giorno (visualizzati in "OGGI")
+    let todaySpent = 0;
+    let todayCoffees = 0;
+    // settimana corrente (€ spesi per giorno L..D)
+    const weeklyData = [0,0,0,0,0,0,0];
+
+    let lastDate = null;     // YYYY-MM-DD
+    let lastISOWeek = null;  // numero settimana ISO
+
+    // ===== Utility =====
+    const pad = n => String(n).padStart(2,'0');
+    const todayStr = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    function getISOWeek(d){
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7; // 1..7
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+      return Math.ceil((((date - yearStart) / 86400000) + 1)/7);
+    }
+    const mondayIndex = (date)=> (date.getDay()+6)%7; // Lunedì=0..Domenica=6
+    const formatEuro = (n)=> n.toFixed(2).replace('.', ',') + ' €';
+
+    function computeMonthlyForecast(){
+      const now = new Date();
+      const dayOfMonth = now.getDate();
+      const daysInCurrentMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+      const monthLabels = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'].slice(now.getMonth());
+      const dailyAvg = totalSpent > 0 ? (totalSpent / Math.max(1, dayOfMonth)) : 0;
+      const forecastThisMonth = dailyAvg * daysInCurrentMonth;
+      const data = Array.from({length: monthLabels.length}, () => forecastThisMonth);
+      return { labels: monthLabels, data };
+    }
+
+    // ===== Persistenza =====
+    function saveState(){
+      try{
+        const payload = { coffeePrice, totalSpent, totalCoffees, todaySpent, todayCoffees, weeklyData, lastDate: todayStr(), lastISOWeek: getISOWeek(new Date()) };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      }catch(e){/* storage non disponibile */}
+    }
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return;
+        const s = JSON.parse(raw);
+        if(typeof s.coffeePrice==='number') coffeePrice = s.coffeePrice;
+        if(typeof s.totalSpent==='number') totalSpent = s.totalSpent;
+        if(typeof s.totalCoffees==='number') totalCoffees = s.totalCoffees;
+        if(typeof s.todaySpent==='number') todaySpent = s.todaySpent;
+        if(typeof s.todayCoffees==='number') todayCoffees = s.todayCoffees;
+        if(Array.isArray(s.weeklyData) && s.weeklyData.length===7){ for(let i=0;i<7;i++) weeklyData[i] = Number(s.weeklyData[i])||0; }
+        lastDate = s.lastDate || null;
+        lastISOWeek = s.lastISOWeek || null;
+      }catch(e){}
+    }
+
+    function handleRollover(){
+      const now = new Date();
+      const t = todayStr(now);
+      const isoWeek = getISOWeek(now);
+      if(lastDate && lastDate !== t){ // nuovo giorno → azzera solo contatori giornalieri
+        todaySpent = 0; todayCoffees = 0;
+      }
+      if(lastISOWeek && lastISOWeek !== isoWeek){ // nuova settimana → reset grafico settimanale
+        for(let i=0;i<7;i++) weeklyData[i] = 0;
+      }
+      lastDate = t; lastISOWeek = isoWeek;
+    }
+
+    // ===== Azioni UI =====
+    function addCoffee(type){
+      const idx = mondayIndex(new Date());
+      if(type==='preso' || type==='offerto'){
+        totalSpent = Math.max(0, totalSpent + coffeePrice);
+        weeklyData[idx] = Math.max(0, weeklyData[idx] + coffeePrice);
+        todaySpent = Math.max(0, todaySpent + coffeePrice);
+      }
+      if(type==='preso' || type==='offertomi'){
+        totalCoffees = Math.max(0, totalCoffees + 1);
+        todayCoffees = Math.max(0, todayCoffees + 1);
+      }
+      updateUI();
+    }
+
+    function resetToday(){
+      const idx = mondayIndex(new Date());
+      // rimuovi solo il contributo di oggi
+      totalSpent = Math.max(0, totalSpent - todaySpent);
+      weeklyData[idx] = Math.max(0, weeklyData[idx] - todaySpent);
+      totalCoffees = Math.max(0, totalCoffees - todayCoffees);
+      todaySpent = 0; todayCoffees = 0;
+      updateUI();
+    }
+
+    function editPrice(){
+      const input = prompt('Inserisci nuovo prezzo del caffè (es. 0,42):', formatEuro(coffeePrice).replace(' €',''));
+      if(input===null) return;
+      const parsed = parseFloat(String(input).replace(',', '.'));
+      if(!isNaN(parsed) && parsed>0){ coffeePrice = parsed; updateUI(); }
+    }
+
+    function updateUI(){
+      // testi
+      document.getElementById('coffee-price').textContent = formatEuro(coffeePrice);
+      document.getElementById('today-spent').textContent = formatEuro(todaySpent);
+      document.getElementById('today-coffees').textContent = String(todayCoffees);
+      // grafici
+      weeklyChart.data.datasets[0].data = weeklyData; weeklyChart.update();
+      const f = computeMonthlyForecast();
+      monthlyChart.data.labels = f.labels; monthlyChart.data.datasets[0].data = f.data; monthlyChart.update();
+      // persistenza
+      saveState();
+    }
+
+    // ===== Inizializzazione =====
+    loadState();
+    handleRollover();
+
+    const weeklyChart = new Chart(document.getElementById('weeklyChart'), {
+      type: 'bar',
+      data: { labels: ['L','M','M','G','V','S','D'], datasets: [{ label: '€ spesi', data: weeklyData, backgroundColor: '#ff922b' }] },
+      options: { responsive: true, maintainAspectRatio: false, layout: { padding: { bottom: 12 } }, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { display: true, maxTicksLimit: 4, font: { size: 9 }, callback: v => (typeof v==='number'? v.toFixed(2).replace('.', ',')+' €': v) }, grid: { display: false } }, x: { ticks: { display: true, autoSkip: false, maxRotation: 0, font: { size: 10 } }, grid: { display: false } } } }
+    });
+
+    const f0 = computeMonthlyForecast();
+    const monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+      type: 'line',
+      data: { labels: f0.labels, datasets: [{ label: 'Previsione €', data: f0.data, backgroundColor: '#ffd43b', borderColor: '#ff922b', fill: true, tension: 0.3 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { display: true, maxTicksLimit: 4, font: { size: 9 }, callback: v => (typeof v==='number'? v.toFixed(2).replace('.', ',')+' €': v) }, grid: { display: false } }, x: { ticks: { maxRotation: 0, autoSkip: true, font: { size: 9 } }, grid: { display: false } } } }
+    });
+
+    // primo render + salvataggio
+    updateUI();
+  </script>
+</body>
+</html>
